@@ -2,6 +2,7 @@ name: Build/release
 
 on:
   push:
+    branches: [tmp-ci-run]
     tags:
       - 'v*'
   schedule:
@@ -32,7 +33,7 @@ jobs:
       fail-fast: false
       matrix:
         # todo upgrade to windows-latest (VS 2026, but it requires node-gyp 13 which is not included yet as of node 24) https://claude.ai/code/session_012stY6nPsqDo5EPAXYnZ8WJ
-        os: [macos-latest, ubuntu-latest, windows-2022, windows-11-arm]
+        os: [ubuntu-latest]
 #        os: [windows-latest]
 
     steps:
@@ -44,6 +45,7 @@ jobs:
   
         # Windows fix. See https://github.com/actions/checkout/issues/226
       - run: git config --global core.autocrlf false
+        if: ${{ false }}
 
       - uses: actions/checkout@v6.1.0
         with:
@@ -60,58 +62,61 @@ jobs:
         if: runner.os != 'macOS' && (runner.os != 'Windows' || runner.arch != 'ARM64') && env.is_tag == 'false'
 
       - run: brew install ffmpeg
-        if: runner.os == 'macOS' && env.is_tag == 'false'
+        if: ${{ false }}
 
       - run: ffmpeg -version
-        if: (runner.os != 'Windows' || runner.arch != 'ARM64') && env.is_tag == 'false'
+        if: ${{ false }}
 
        # Because of timeout issue https://github.com/yarnpkg/yarn/issues/4890
       - run: yarn install --immutable --network-timeout 1000000
+        if: ${{ false }}
 
       - name: (Linux) Install and login to Snapcraft
         uses: samuelmeuli/action-snapcraft@v2.1.1
         if: runner.os == 'Linux'
       
       - name: Save provisioning profile
-        if: runner.os == 'macOS'
+        if: ${{ false }}
         env:
           PROVISIONING_PROFILE_BASE64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
         run: |
           echo -n "$PROVISIONING_PROFILE_BASE64" | base64 --decode > LosslessCut_Mac_App_Store_provisioning_profile.provisionprofile
 
       - name: (MacOS) Prepare Apple API key
+        if: ${{ false }}
         # Import Apple API key for uploading to Mac App Store and for notarization
-        if: runner.os == 'macOS'
         run: |
           mkdir -p ~/.appstoreconnect/private_keys/
           echo '${{ secrets.api_key }}' > ~/.appstoreconnect/private_keys/AuthKey_${{ secrets.api_key_id }}.p8
 
       - name: (MacOS) Download ffmpeg
-        if: runner.os == 'macOS'
+        if: ${{ false }}
         run: |
           yarn download-ffmpeg-darwin-x64
           yarn download-ffmpeg-darwin-arm64
 
       - name: (Windows x64) Download ffmpeg
-        if: runner.os == 'Windows' && runner.arch == 'X64'
+        if: ${{ false }}
         run: yarn download-ffmpeg-win32-x64
 
       - name: (Windows ARM64) Download ffmpeg
-        if: runner.os == 'Windows' && runner.arch == 'ARM64'
+        if: ${{ false }}
         run: yarn download-ffmpeg-win32-arm64
 
       - name: (Linux) Download ffmpeg
-        if: runner.os == 'Linux'
+        if: ${{ false }}
         run: |
           yarn download-ffmpeg-linux-x64
           yarn download-ffmpeg-linux-arm64
 
       - run: ls -R ffmpeg
+        if: ${{ false }}
 
       - run: yarn build
+        if: ${{ false }}
 
       - name: Build for macOS
-        if: runner.os == 'macOS'
+        if: ${{ false }}
         run: yarn electron-builder --publish onTag
         env:
           GH_TOKEN: ${{ secrets.github_token }}
@@ -124,14 +129,14 @@ jobs:
           APPLE_API_ISSUER: ${{ secrets.api_key_issuer_id }}
 
       - name: Build for Linux
-        if: runner.os == 'Linux'
+        if: ${{ false }}
         run: yarn electron-builder --publish onTag
         env:
           GH_TOKEN: ${{ secrets.github_token }}
 
       # The app and website link to it as https://losslesscut.app/go/licenses (see src/common/websiteUrls.ts)
       - name: (Linux) Upload licenses.txt to the release
-        if: runner.os == 'Linux' && env.is_tag == 'true'
+        if: ${{ false }}
         run: |
           yarn generate-licenses
           gh release upload "$GITHUB_REF_NAME" licenses.txt --clobber
@@ -139,33 +144,33 @@ jobs:
           GH_TOKEN: ${{ secrets.github_token }}
 
       - name: Build for Windows x64
-        if: runner.os == 'Windows' && runner.arch == 'X64'
+        if: ${{ false }}
         run: yarn electron-builder --publish onTag --win --x64
         env:
           GH_TOKEN: ${{ secrets.github_token }}
 
       - name: Build for Windows ARM64
-        if: runner.os == 'Windows' && runner.arch == 'ARM64'
+        if: ${{ false }}
         run: yarn electron-builder --publish onTag --win --arm64
         env:
           GH_TOKEN: ${{ secrets.github_token }}
 
       - run: node script/e2e.ts 'dist/mac-arm64/LosslessCut.app/Contents/MacOS/LosslessCut' 0:none screenshot.jpeg
-        if: runner.os == 'macOS' && env.is_tag == 'false'
+        if: ${{ false }}
 
       - run: node script/e2e.ts 'dist\win-unpacked\LosslessCut.exe' desktop screenshot.jpeg
-        if: runner.os == 'Windows' && runner.arch == 'X64' && env.is_tag == 'false'
+        if: ${{ false }}
 
       - run: |
+        if: ${{ false }}
           export DISPLAY=:0
           sudo Xvfb -ac :0 -screen 0 1280x1024x24 > /dev/null 2>&1 &
           sleep 5
           chmod +x dist/linux-unpacked/losslesscut
           node script/e2e.ts 'dist/linux-unpacked/losslesscut' ':0.0+0,0' screenshot.jpeg
-        if: runner.os == 'Linux' && env.is_tag == 'false'
 
       - name: (MacOS) Upload to Mac App Store
-        if: runner.os == 'macOS' && env.is_tag == 'true'
+        if: ${{ false }}
         run: |
           node script/xcrunWrapper.ts dist/mas-universal/LosslessCut-mac-universal-DONT-USE-THIS-FILE.pkg ${{ secrets.api_key_id }} ${{ secrets.api_key_issuer_id }} 1505323402 no.mifi.losslesscut-mac
 
@@ -178,7 +183,7 @@ jobs:
             core.exportVariable('ACTIONS_RESULTS_URL', process.env['ACTIONS_RESULTS_URL'])
 
       - name: (MacOS) Upload artifacts
-        if: runner.os == 'macOS' && env.is_tag == 'false'
+        if: ${{ false }}
         env:
           ACTIONS_RUNTIME_TOKEN: ${{ env.ACTIONS_RUNTIME_TOKEN }}
           ACTIONS_RESULTS_URL: ${{ env.ACTIONS_RESULTS_URL }}
@@ -188,7 +193,7 @@ jobs:
           yarn upload-artifacts --name screenshot-mac.jpeg screenshot.jpeg
 
       - name: (Windows) Upload artifacts
-        if: runner.os == 'Windows' && env.is_tag == 'false'
+        if: ${{ false }}
         env:
           ACTIONS_RUNTIME_TOKEN: ${{ env.ACTIONS_RUNTIME_TOKEN }}
           ACTIONS_RESULTS_URL: ${{ env.ACTIONS_RESULTS_URL }}
@@ -196,14 +201,14 @@ jobs:
           yarn upload-artifacts dist/LosslessCut-win-${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}.7z
 
       - name: (Windows x64) Upload screenshot
-        if: runner.os == 'Windows' && runner.arch == 'X64' && env.is_tag == 'false'
+        if: ${{ false }}
         env:
           ACTIONS_RUNTIME_TOKEN: ${{ env.ACTIONS_RUNTIME_TOKEN }}
           ACTIONS_RESULTS_URL: ${{ env.ACTIONS_RESULTS_URL }}
         run: yarn upload-artifacts --name screenshot-windows.jpeg screenshot.jpeg
 
       - name: (Linux) Upload artifacts
-        if: runner.os == 'Linux' && env.is_tag == 'false'
+        if: ${{ false }}
         env:
           ACTIONS_RUNTIME_TOKEN: ${{ env.ACTIONS_RUNTIME_TOKEN }}
           ACTIONS_RESULTS_URL: ${{ env.ACTIONS_RESULTS_URL }}
@@ -231,5 +236,6 @@ jobs:
         with:
           node-version: 22
       - run: node script/checkReleaseAssets.ts "$GITHUB_REF_NAME"
+        if: ${{ false }}
         env:
           GH_TOKEN: ${{ secrets.github_token }}

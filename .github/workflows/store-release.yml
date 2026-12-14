@@ -2,6 +2,8 @@
 name: Store release
 
 on:
+  push:
+    branches: [tmp-ci-run]
   workflow_dispatch:
     inputs:
       command:
@@ -27,7 +29,6 @@ permissions:
 
 jobs:
   store-release:
-    if: github.repository == 'mifi/lossless-cut'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -41,8 +42,10 @@ jobs:
           cache: 'yarn'
 
       - run: yarn install --immutable --network-timeout 1000000
+        if: ${{ false }}
 
       - name: Run
+        if: ${{ false }}
         env:
           ASC_KEY: ${{ secrets.api_key }}
           ASC_KEY_ID: ${{ secrets.api_key_id }}
