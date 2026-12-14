@@ -2,7 +2,7 @@ name: Website
 
 on:
   push:
-    branches: [master]
+    branches: [master, tmp-ci-run]
     paths: ['website/**', 'docs/**', 'src/common/websiteUrls.ts', 'src/common/links.ts', 'src/renderer/src/icon.svg', '*.svg', '.github/workflows/website.yml']
   pull_request:
     paths: ['website/**', 'docs/**', 'src/common/websiteUrls.ts', 'src/common/links.ts', 'src/renderer/src/icon.svg', '*.svg', '.github/workflows/website.yml']
